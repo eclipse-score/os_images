@@ -32,7 +32,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
       - name: Setup Bazel
-        uses: eclipse-score/cicd-actions/setup-bazel-cache@setup-bazel-cache@d8f1ca7808fe21b755ef3277d3581a1d57dec15f # v0.2.0
+        uses: eclipse-score/cicd-actions/setup-bazel-cache@d8f1ca7808fe21b755ef3277d3581a1d57dec15f # setup-bazel-cache/v0.2.0
         with:
           disk-cache-key: ${{ github.job }}-${{ matrix.platform }}
       - name: Install image tools
