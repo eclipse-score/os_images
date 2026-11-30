@@ -24,11 +24,13 @@ def _img_edit_impl(ctx):
 
     args.add(image_file)
     args.add(out)
+    args.add(ctx.executable._debugfs.path)
     args.add_all(ctx.files.srcs)
     ctx.actions.run(
         executable = ctx.executable._tool,
         arguments = [args],
         inputs = [image_file] + ctx.files.srcs,
+        tools = [ctx.attr._debugfs[DefaultInfo].files_to_run],
         outputs = [out],
         mnemonic = "ImageEdit",
         progress_message = "Editing WIC image %{output}",
@@ -49,6 +51,11 @@ img_edit = rule(
         ),
         "_tool": attr.label(
             default = Label("//score/common/img_edit:edit"),
+            executable = True,
+            cfg = "exec",
+        ),
+        "_debugfs": attr.label(
+            default = Label("//score/common/img_edit:debugfs"),
             executable = True,
             cfg = "exec",
         ),

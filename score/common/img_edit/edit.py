@@ -118,17 +118,10 @@ def archive_path(name):
 
 
 class FileSystem:
-    def __init__(self, path, work):
+    def __init__(self, path, work, debugfs):
         self.path = path
         self.work = work
-        self.debugfs = shutil.which("debugfs")
-        if not self.debugfs:
-            for candidate in ("/usr/sbin/debugfs", "/sbin/debugfs"):
-                if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
-                    self.debugfs = candidate
-                    break
-        if not self.debugfs:
-            raise RuntimeError("debugfs (e2fsprogs) is not installed")
+        self.debugfs = debugfs
         self.commands = []
         self.expected = {}
         self.file_number = 0
@@ -334,7 +327,7 @@ class FileSystem:
                 raise RuntimeError("incorrect image contents: " + path)
 
 
-def edit(image, output, archives):
+def edit(image, output, debugfs, archives):
     shutil.copyfile(image, output)
     if not archives:
         return
@@ -345,7 +338,7 @@ def edit(image, output, archives):
             disk.seek(offset)
             with open(partition, "wb") as fs:
                 copy_bytes(disk, fs, length)
-            fs = FileSystem(partition, work)
+            fs = FileSystem(partition, work, debugfs)
             for archive in archives:
                 fs.apply_archive(archive)
             fs.run(fs.commands, write=True)
@@ -356,10 +349,12 @@ def edit(image, output, archives):
 
 
 def main():
-    if len(sys.argv) < 3:
-        sys.exit("Usage: edit.py <input.wic> <output.wic> [tar ...]")
+    if len(sys.argv) < 4:
+        sys.exit(
+            "Usage: edit.py <input.wic> <output.wic> <debugfs_executable> [tar ...]"
+        )
     try:
-        edit(sys.argv[1], sys.argv[2], sys.argv[3:])
+        edit(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:])
     except (OSError, ValueError, RuntimeError, tarfile.TarError) as error:
         sys.exit("img_edit: %s" % error)
 

@@ -24,8 +24,11 @@ py_binary(
 genrule(
     name = "base_image",
     outs = ["base.wic"],
-    cmd = "$(location :make_image) $@",
-    tools = [":make_image"],
+    cmd = "$(location :make_image) $@ $(location //score/common/img_edit:debugfs)",
+    tools = [
+        ":make_image",
+        "//score/common/img_edit:debugfs",
+    ],
 )
 
 pkg_tar(
@@ -65,11 +68,13 @@ py_test(
         "$(location :edited)",
         "$(location :unchanged)",
         "$(location //score/common/img_edit:edit.py)",
+        "$(location //score/common/img_edit:debugfs)",
     ],
     data = [
         ":base.wic",
         ":edited",
         ":unchanged",
+        "//score/common/img_edit:debugfs",
         "//score/common/img_edit:edit.py",
     ],
     main = "test_img_edit.py",

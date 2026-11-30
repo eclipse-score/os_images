@@ -21,7 +21,7 @@ import tarfile
 import tempfile
 import unittest
 
-BASE, EDITED, UNCHANGED, EDITOR = [Path(p).resolve() for p in sys.argv[1:]]
+BASE, EDITED, UNCHANGED, EDITOR, DEBUGFS = [Path(p).resolve() for p in sys.argv[1:]]
 sys.argv = sys.argv[:1]
 OFFSET = 2048 * 512
 LENGTH = 16 * 1024 * 1024
@@ -39,7 +39,7 @@ class ImageEditTest(unittest.TestCase):
             disk.seek(OFFSET)
             out.write(disk.read(LENGTH))
         return subprocess.run(
-            ["/usr/sbin/debugfs", "-R", command, str(partition)],
+            [str(DEBUGFS), "-R", command, str(partition)],
             capture_output=True,
             check=True,
         )
@@ -85,7 +85,14 @@ class ImageEditTest(unittest.TestCase):
             tar.addfile(new_alias, io.BytesIO(b"new"))
         output = self.root / "output.wic"
         result = subprocess.run(
-            [sys.executable, str(EDITOR), str(BASE), str(output), str(archive)],
+            [
+                sys.executable,
+                str(EDITOR),
+                str(BASE),
+                str(output),
+                str(DEBUGFS),
+                str(archive),
+            ],
             capture_output=True,
             text=True,
         )
@@ -113,7 +120,14 @@ class ImageEditTest(unittest.TestCase):
             entry = tarfile.TarInfo("../outside")
             tar.addfile(entry, io.BytesIO())
         result = subprocess.run(
-            [sys.executable, str(EDITOR), str(BASE), str(output), str(archive)],
+            [
+                sys.executable,
+                str(EDITOR),
+                str(BASE),
+                str(output),
+                str(DEBUGFS),
+                str(archive),
+            ],
             capture_output=True,
             text=True,
         )
@@ -141,7 +155,14 @@ class ImageEditTest(unittest.TestCase):
             entry.size = 3
             tar.addfile(entry, io.BytesIO(b"gpt"))
         output = self.root / "result.wic"
-        command = [sys.executable, str(EDITOR), str(image), str(output), str(archive)]
+        command = [
+            sys.executable,
+            str(EDITOR),
+            str(image),
+            str(output),
+            str(DEBUGFS),
+            str(archive),
+        ]
         result = subprocess.run(command, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(image.read_bytes()[:OFFSET], output.read_bytes()[:OFFSET])
@@ -166,6 +187,7 @@ class ImageEditTest(unittest.TestCase):
                 str(EDITOR),
                 str(BASE),
                 str(self.root / "out.wic"),
+                str(DEBUGFS),
                 str(archive),
             ],
             capture_output=True,

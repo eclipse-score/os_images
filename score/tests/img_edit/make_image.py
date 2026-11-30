@@ -19,7 +19,7 @@ import sys
 import tempfile
 
 
-def main(output):
+def main(output, debugfs):
     with tempfile.TemporaryDirectory() as work:
         partition = os.path.join(work, "partition")
         with open(partition, "wb") as file:
@@ -29,18 +29,18 @@ def main(output):
         with open(shadow, "wb") as file:
             file.write(b"root::1:2\n")
         subprocess.run(
-            ["/usr/sbin/debugfs", "-w", "-R", "mkdir /etc", partition],
+            [debugfs, "-w", "-R", "mkdir /etc", partition],
             check=True,
             capture_output=True,
         )
         subprocess.run(
-            ["/usr/sbin/debugfs", "-w", "-R", f"write {shadow} /etc/shadow", partition],
+            [debugfs, "-w", "-R", f"write {shadow} /etc/shadow", partition],
             check=True,
             capture_output=True,
         )
         for command in ("mkdir /real", "symlink /alias /real"):
             subprocess.run(
-                ["/usr/sbin/debugfs", "-w", "-R", command, partition],
+                [debugfs, "-w", "-R", command, partition],
                 check=True,
                 capture_output=True,
             )
@@ -57,4 +57,4 @@ def main(output):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2])
