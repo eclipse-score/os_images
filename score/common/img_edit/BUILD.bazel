@@ -11,7 +11,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
 
-load("@rules_python//python:py_binary.bzl", "py_binary")
+load("@rules_python//python:defs.bzl", "py_binary", "py_library")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 
 package(default_visibility = ["//visibility:public"])
@@ -19,7 +19,13 @@ package(default_visibility = ["//visibility:public"])
 exports_files([
     "defs.bzl",
     "edit.py",
+    "disk_layout.py",
 ])
+
+py_library(
+    name = "disk_layout",
+    srcs = ["disk_layout.py"],
+)
 
 sh_binary(
     name = "debugfs",
@@ -29,5 +35,6 @@ sh_binary(
 py_binary(
     name = "edit",
     srcs = ["edit.py"],
+    deps = [":disk_layout"],
     main = "edit.py",
 )

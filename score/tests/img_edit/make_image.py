@@ -13,18 +13,36 @@
 # *******************************************************************************
 
 import os
+import shutil
 import struct
 import subprocess
 import sys
 import tempfile
 
+from score.common.img_edit.disk_layout import (
+    CHUNK,
+    FILESYSTEM_SIZE,
+    MBR_LINUX_PARTITION_TYPE,
+    MBR_PARTITION_START_OFFSET,
+    MBR_PARTITION_TABLE_OFFSET,
+    MBR_PARTITION_TYPE_OFFSET,
+    MBR_SIGNATURE,
+    MBR_SIGNATURE_OFFSET,
+    PARTITION_SECTOR_COUNT,
+    PARTITION_START_LBA,
+    SECTOR,
+)
+
 
 def main(output, debugfs):
+    mkfs = shutil.which("mkfs.ext4")
+    if mkfs is None:
+        raise RuntimeError("mkfs.ext4 not found on PATH")
     with tempfile.TemporaryDirectory() as work:
         partition = os.path.join(work, "partition")
         with open(partition, "wb") as file:
-            file.truncate(16 * 1024 * 1024)
-        subprocess.run(["/usr/sbin/mkfs.ext4", "-q", "-F", partition], check=True)
+            file.truncate(FILESYSTEM_SIZE)
+        subprocess.run([mkfs, "-q", "-F", partition], check=True)
         shadow = os.path.join(work, "shadow")
         with open(shadow, "wb") as file:
             file.write(b"root::1:2\n")
@@ -44,14 +62,20 @@ def main(output, debugfs):
                 check=True,
                 capture_output=True,
             )
-        mbr = bytearray(512)
-        mbr[450] = 0x83
-        struct.pack_into("<II", mbr, 454, 2048, 32768)
-        mbr[510:512] = b"\x55\xaa"
+        mbr = bytearray(SECTOR)
+        mbr[MBR_PARTITION_TABLE_OFFSET + MBR_PARTITION_TYPE_OFFSET] = MBR_LINUX_PARTITION_TYPE
+        struct.pack_into(
+            "<II",
+            mbr,
+            MBR_PARTITION_START_OFFSET,
+            PARTITION_START_LBA,
+            PARTITION_SECTOR_COUNT,
+        )
+        mbr[MBR_SIGNATURE_OFFSET : MBR_SIGNATURE_OFFSET + 2] = MBR_SIGNATURE
         with open(output, "wb") as disk, open(partition, "rb") as fs:
             disk.write(mbr)
-            disk.seek(2048 * 512)
-            while data := fs.read(1024 * 1024):
+            disk.seek(PARTITION_START_LBA * SECTOR)
+            while data := fs.read(CHUNK):
                 disk.write(data)
             disk.write(b"unchanged-trailer")
 

@@ -14,6 +14,7 @@
 import io
 import os
 from pathlib import Path
+import shutil
 import struct
 import subprocess
 import sys
@@ -21,10 +22,32 @@ import tarfile
 import tempfile
 import unittest
 
-BASE, EDITED, UNCHANGED, EDITOR, DEBUGFS = [Path(p).resolve() for p in sys.argv[1:]]
+from score.common.img_edit.disk_layout import (
+    CHUNK,
+    EXT_MAGIC_OFFSET,
+    EXT_SUPERBLOCK_OFFSET,
+    FILESYSTEM_SIZE,
+    GPT_ENTRY_EXTENTS_OFFSET,
+    GPT_ENTRY_GUID_SIZE,
+    GPT_ENTRY_OFFSET,
+    GPT_ENTRY_SIZE,
+    GPT_HEADER_ENTRY_FIELDS_OFFSET,
+    GPT_HEADER_OFFSET,
+    GPT_HEADER_SIGNATURE,
+    GPT_PARTITION_TYPE,
+    MBR_PARTITION_TABLE_OFFSET,
+    MBR_PARTITION_TYPE_OFFSET,
+    PARTITION_SECTOR_COUNT,
+    PARTITION_START_LBA,
+    SECTOR,
+)
+
+BASE, EDITED, UNCHANGED, EDITOR, DEBUGFS = [Path(p).absolute() for p in sys.argv[1:]]
+if shutil.which(str(DEBUGFS)) is not None:
+    DEBUGFS = Path(shutil.which(str(DEBUGFS)))
 sys.argv = sys.argv[:1]
-OFFSET = 2048 * 512
-LENGTH = 16 * 1024 * 1024
+OFFSET = PARTITION_START_LBA * SECTOR
+LENGTH = FILESYSTEM_SIZE
 
 
 class ImageEditTest(unittest.TestCase):
@@ -86,7 +109,6 @@ class ImageEditTest(unittest.TestCase):
         output = self.root / "output.wic"
         result = subprocess.run(
             [
-                sys.executable,
                 str(EDITOR),
                 str(BASE),
                 str(output),
@@ -121,7 +143,6 @@ class ImageEditTest(unittest.TestCase):
             tar.addfile(entry, io.BytesIO())
         result = subprocess.run(
             [
-                sys.executable,
                 str(EDITOR),
                 str(BASE),
                 str(output),
@@ -137,17 +158,33 @@ class ImageEditTest(unittest.TestCase):
     def test_gpt_partition_and_missing_filesystem(self):
         image = self.root / "gpt.wic"
         data = bytearray(BASE.read_bytes())
-        data[450] = 0xEE
-        header = bytearray(512)
-        header[:8] = b"EFI PART"
-        struct.pack_into("<QII", header, 72, 2, 2, 128)
-        data[512:1024] = header
-        entry = bytearray(128)
-        entry[:16] = bytes([1]) * 16
-        struct.pack_into("<QQ", entry, 32, 2048, 2048 + 32768 - 1)
-        data[1024:1152] = entry
-        struct.pack_into("<QQ", entry, 32, 34, 34)
-        data[1152:1280] = entry
+        GPT_ENTRY_END_OFFSET = GPT_ENTRY_OFFSET + GPT_ENTRY_SIZE
+        data[
+            MBR_PARTITION_TABLE_OFFSET + MBR_PARTITION_TYPE_OFFSET
+        ] = GPT_PARTITION_TYPE
+        header = bytearray(SECTOR)
+        header[: len(GPT_HEADER_SIGNATURE)] = GPT_HEADER_SIGNATURE
+        struct.pack_into(
+            "<QII",
+            header,
+            GPT_HEADER_ENTRY_FIELDS_OFFSET,
+            2,
+            2,
+            GPT_ENTRY_SIZE,
+        )
+        data[GPT_HEADER_OFFSET:GPT_ENTRY_OFFSET] = header
+        entry = bytearray(GPT_ENTRY_SIZE)
+        entry[:GPT_ENTRY_GUID_SIZE] = bytes([1]) * GPT_ENTRY_GUID_SIZE
+        struct.pack_into(
+            "<QQ",
+            entry,
+            GPT_ENTRY_EXTENTS_OFFSET,
+            PARTITION_START_LBA,
+            PARTITION_START_LBA + PARTITION_SECTOR_COUNT - 1,
+        )
+        data[GPT_ENTRY_OFFSET: GPT_ENTRY_END_OFFSET] = entry
+        struct.pack_into("<QQ", entry, GPT_ENTRY_EXTENTS_OFFSET, 34, 34)
+        data[GPT_ENTRY_END_OFFSET: GPT_ENTRY_END_OFFSET + GPT_ENTRY_SIZE] = entry
         image.write_bytes(data)
         archive = self.root / "empty.tar"
         with tarfile.open(archive, "w") as tar:
@@ -156,7 +193,6 @@ class ImageEditTest(unittest.TestCase):
             tar.addfile(entry, io.BytesIO(b"gpt"))
         output = self.root / "result.wic"
         command = [
-            sys.executable,
             str(EDITOR),
             str(image),
             str(output),
@@ -167,7 +203,10 @@ class ImageEditTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(image.read_bytes()[:OFFSET], output.read_bytes()[:OFFSET])
         self.assertEqual(self.debugfs(output, "cat /gpt-file").stdout, b"gpt")
-        data[OFFSET + 1024 + 56 : OFFSET + 1024 + 58] = b"\0\0"
+        data[
+            OFFSET + EXT_SUPERBLOCK_OFFSET + EXT_MAGIC_OFFSET :
+            OFFSET + EXT_SUPERBLOCK_OFFSET + EXT_MAGIC_OFFSET + 2
+        ] = b"\0\0"
         image.write_bytes(data)
         result = subprocess.run(command, capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
@@ -176,14 +215,13 @@ class ImageEditTest(unittest.TestCase):
     def test_insufficient_space_fails_without_changing_base(self):
         archive = self.root / "large.tar"
         with tarfile.open(archive, "w") as tar:
-            data = b"x" * (LENGTH + 1024 * 1024)
+            data = b"x" * (LENGTH + CHUNK)
             entry = tarfile.TarInfo("too-large")
             entry.size = len(data)
             tar.addfile(entry, io.BytesIO(data))
         before = BASE.read_bytes()
         result = subprocess.run(
             [
-                sys.executable,
                 str(EDITOR),
                 str(BASE),
                 str(self.root / "out.wic"),

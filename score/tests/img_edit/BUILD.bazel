@@ -18,6 +18,7 @@ load("//score/common/img_edit:defs.bzl", "img_edit")
 py_binary(
     name = "make_image",
     srcs = ["make_image.py"],
+    deps = ["//score/common/img_edit:disk_layout"],
     main = "make_image.py",
 )
 
@@ -63,11 +64,12 @@ img_edit(
 py_test(
     name = "img_edit_test",
     srcs = ["test_img_edit.py"],
+    deps = ["//score/common/img_edit:disk_layout"],
     args = [
         "$(location :base.wic)",
         "$(location :edited)",
         "$(location :unchanged)",
-        "$(location //score/common/img_edit:edit.py)",
+        "$(location //score/common/img_edit:edit)",
         "$(location //score/common/img_edit:debugfs)",
     ],
     data = [
@@ -75,7 +77,7 @@ py_test(
         ":edited",
         ":unchanged",
         "//score/common/img_edit:debugfs",
-        "//score/common/img_edit:edit.py",
+        "//score/common/img_edit:edit",
     ],
     main = "test_img_edit.py",
 )

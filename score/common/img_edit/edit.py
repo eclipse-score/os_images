@@ -26,27 +26,61 @@ import tarfile
 import tempfile
 from pathlib import PurePosixPath
 
-SECTOR = 512
-CHUNK = 1024 * 1024
+from score.common.img_edit.disk_layout import (
+    CHUNK,
+    EXT_MAGIC,
+    EXT_MAGIC_OFFSET,
+    EXT_SUPERBLOCK_MIN_SIZE,
+    EXT_SUPERBLOCK_OFFSET,
+    GPT_ENTRY_EXTENTS_OFFSET,
+    GPT_ENTRY_GUID_SIZE,
+    GPT_HEADER_ENTRY_FIELDS_OFFSET,
+    GPT_HEADER_SIGNATURE,
+    GPT_MAX_ENTRY_COUNT,
+    GPT_MAX_ENTRY_SIZE,
+    GPT_MIN_ENTRY_SIZE,
+    GPT_PARTITION_TYPE,
+    MBR_EXTENDED_PARTITION_TYPES,
+    MBR_PARTITION_ENTRY_COUNT,
+    MBR_PARTITION_ENTRY_SIZE,
+    MBR_PARTITION_EXTENTS_OFFSET,
+    MBR_PARTITION_TABLE_OFFSET,
+    MBR_PARTITION_TYPE_OFFSET,
+    MBR_SIGNATURE,
+    MBR_SIGNATURE_OFFSET,
+    SECTOR,
+)
 
 
 def partition_ranges(image):
     """Read primary MBR or GPT partition extents, in bytes."""
     size = os.fstat(image.fileno()).st_size
     mbr = image.read(SECTOR)
-    if len(mbr) != SECTOR or mbr[510:] != b"\x55\xaa":
+    if len(mbr) != SECTOR or mbr[MBR_SIGNATURE_OFFSET:] != MBR_SIGNATURE:
         raise ValueError("image has no valid MBR")
-    entries = [mbr[446 + i * 16 : 462 + i * 16] for i in range(4)]
-    if any(entry[4] == 0xEE for entry in entries):
+    entries = [
+        mbr[
+            MBR_PARTITION_TABLE_OFFSET
+            + i * MBR_PARTITION_ENTRY_SIZE : MBR_PARTITION_TABLE_OFFSET
+            + (i + 1) * MBR_PARTITION_ENTRY_SIZE
+        ]
+        for i in range(MBR_PARTITION_ENTRY_COUNT)
+    ]
+    if any(
+        entry[MBR_PARTITION_TYPE_OFFSET] == GPT_PARTITION_TYPE
+        for entry in entries
+    ):
         image.seek(SECTOR)
         header = image.read(SECTOR)
-        if len(header) != SECTOR or header[:8] != b"EFI PART":
+        if len(header) != SECTOR or header[: len(GPT_HEADER_SIGNATURE)] != GPT_HEADER_SIGNATURE:
             raise ValueError("image has no valid GPT header")
-        table_lba, count, entry_size = struct.unpack_from("<QII", header, 72)
+        table_lba, count, entry_size = struct.unpack_from(
+            "<QII", header, GPT_HEADER_ENTRY_FIELDS_OFFSET
+        )
         if (
-            entry_size < 128
-            or entry_size > 4096
-            or count > 16384
+            entry_size < GPT_MIN_ENTRY_SIZE
+            or entry_size > GPT_MAX_ENTRY_SIZE
+            or count > GPT_MAX_ENTRY_COUNT
             or table_lba * SECTOR + count * entry_size > size
         ):
             raise ValueError("invalid GPT partition table")
@@ -54,8 +88,8 @@ def partition_ranges(image):
         entries = [image.read(entry_size) for _ in range(count)]
         ranges = []
         for entry in entries:
-            if entry[:16] != bytes(16):
-                first, last = struct.unpack_from("<QQ", entry, 32)
+            if entry[:GPT_ENTRY_GUID_SIZE] != bytes(GPT_ENTRY_GUID_SIZE):
+                first, last = struct.unpack_from("<QQ", entry, GPT_ENTRY_EXTENTS_OFFSET)
                 if last < first:
                     raise ValueError("invalid GPT partition extent")
                 ranges.append((first * SECTOR, (last - first + 1) * SECTOR))
@@ -63,8 +97,12 @@ def partition_ranges(image):
         ranges = [
             (start * SECTOR, count * SECTOR)
             for entry in entries
-            if entry[4] and entry[4] not in (0x05, 0x0F, 0x85)
-            for start, count in [struct.unpack_from("<II", entry, 8)]
+            if entry[MBR_PARTITION_TYPE_OFFSET]
+            and entry[MBR_PARTITION_TYPE_OFFSET]
+            not in MBR_EXTENDED_PARTITION_TYPES
+            for start, count in [
+                struct.unpack_from("<II", entry, MBR_PARTITION_EXTENTS_OFFSET)
+            ]
         ]
     for offset, length in ranges:
         if offset < SECTOR or not length or offset + length > size:
@@ -75,10 +113,10 @@ def partition_ranges(image):
 def root_partition(image):
     candidates = []
     for offset, length in partition_ranges(image):
-        if length < 1024 + 58:
+        if length < EXT_SUPERBLOCK_MIN_SIZE:
             continue
-        image.seek(offset + 1024 + 56)
-        if image.read(2) == b"\x53\xef":
+        image.seek(offset + EXT_SUPERBLOCK_OFFSET + EXT_MAGIC_OFFSET)
+        if image.read(2) == EXT_MAGIC:
             candidates.append((length, offset))
     if not candidates:
         raise ValueError("no ext4 partition found")
@@ -183,10 +221,7 @@ class FileSystem:
 
     def apply_archive(self, archive):
         with tarfile.open(archive, "r:*") as tar:
-            entries = sorted(
-                tar, key=lambda member: archive_path(member.name).count("/")
-            )
-            for member in entries:
+            for member in tar:
                 source = None
                 path = archive_path(member.name)
                 if path == "/":
@@ -197,13 +232,20 @@ class FileSystem:
                     raise ValueError("unsupported archive entry: %s" % member.name)
                 parent = self.directory(str(PurePosixPath(path).parent))
                 path = posixpath.join(parent, PurePosixPath(path).name)
+                existing = self.lookup(path)[0]
                 if member.isdir():
-                    existing = self.lookup(path)[0]
                     if existing == "symlink":
                         path = self.directory(path)
                     elif existing not in ("directory", None):
                         raise ValueError("not a directory: " + path)
                 target = quote(path)
+                existing = self.lookup(path)[0]
+                if existing is not None:
+                    attributes = self.run(["ea_list " + target])[0]
+                    if attributes.strip():
+                        raise RuntimeError(
+                            "cannot replace entry with extended attributes: " + path
+                        )
                 if member.isdir():
                     self.add("mkdir " + target)
                     mode = 0o40000 | (member.mode & 0o7777)
