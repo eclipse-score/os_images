@@ -43,8 +43,6 @@ from score.common.img_edit.disk_layout import (
 )
 
 BASE, EDITED, UNCHANGED, EDITOR, DEBUGFS = [Path(p).absolute() for p in sys.argv[1:]]
-if shutil.which(str(DEBUGFS)) is not None:
-    DEBUGFS = Path(shutil.which(str(DEBUGFS)))
 sys.argv = sys.argv[:1]
 OFFSET = PARTITION_START_LBA * SECTOR
 LENGTH = FILESYSTEM_SIZE
