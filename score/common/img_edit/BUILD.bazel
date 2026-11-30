@@ -35,6 +35,6 @@ sh_binary(
 py_binary(
     name = "edit",
     srcs = ["edit.py"],
-    deps = [":disk_layout"],
     main = "edit.py",
+    deps = [":disk_layout"],
 )

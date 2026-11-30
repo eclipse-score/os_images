@@ -66,13 +66,13 @@ def partition_ranges(image):
         ]
         for i in range(MBR_PARTITION_ENTRY_COUNT)
     ]
-    if any(
-        entry[MBR_PARTITION_TYPE_OFFSET] == GPT_PARTITION_TYPE
-        for entry in entries
-    ):
+    if any(entry[MBR_PARTITION_TYPE_OFFSET] == GPT_PARTITION_TYPE for entry in entries):
         image.seek(SECTOR)
         header = image.read(SECTOR)
-        if len(header) != SECTOR or header[: len(GPT_HEADER_SIGNATURE)] != GPT_HEADER_SIGNATURE:
+        if (
+            len(header) != SECTOR
+            or header[: len(GPT_HEADER_SIGNATURE)] != GPT_HEADER_SIGNATURE
+        ):
             raise ValueError("image has no valid GPT header")
         table_lba, count, entry_size = struct.unpack_from(
             "<QII", header, GPT_HEADER_ENTRY_FIELDS_OFFSET
@@ -98,8 +98,7 @@ def partition_ranges(image):
             (start * SECTOR, count * SECTOR)
             for entry in entries
             if entry[MBR_PARTITION_TYPE_OFFSET]
-            and entry[MBR_PARTITION_TYPE_OFFSET]
-            not in MBR_EXTENDED_PARTITION_TYPES
+            and entry[MBR_PARTITION_TYPE_OFFSET] not in MBR_EXTENDED_PARTITION_TYPES
             for start, count in [
                 struct.unpack_from("<II", entry, MBR_PARTITION_EXTENTS_OFFSET)
             ]

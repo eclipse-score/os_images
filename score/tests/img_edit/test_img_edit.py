@@ -157,9 +157,9 @@ class ImageEditTest(unittest.TestCase):
         image = self.root / "gpt.wic"
         data = bytearray(BASE.read_bytes())
         GPT_ENTRY_END_OFFSET = GPT_ENTRY_OFFSET + GPT_ENTRY_SIZE
-        data[
-            MBR_PARTITION_TABLE_OFFSET + MBR_PARTITION_TYPE_OFFSET
-        ] = GPT_PARTITION_TYPE
+        data[MBR_PARTITION_TABLE_OFFSET + MBR_PARTITION_TYPE_OFFSET] = (
+            GPT_PARTITION_TYPE
+        )
         header = bytearray(SECTOR)
         header[: len(GPT_HEADER_SIGNATURE)] = GPT_HEADER_SIGNATURE
         struct.pack_into(
@@ -180,9 +180,9 @@ class ImageEditTest(unittest.TestCase):
             PARTITION_START_LBA,
             PARTITION_START_LBA + PARTITION_SECTOR_COUNT - 1,
         )
-        data[GPT_ENTRY_OFFSET: GPT_ENTRY_END_OFFSET] = entry
+        data[GPT_ENTRY_OFFSET:GPT_ENTRY_END_OFFSET] = entry
         struct.pack_into("<QQ", entry, GPT_ENTRY_EXTENTS_OFFSET, 34, 34)
-        data[GPT_ENTRY_END_OFFSET: GPT_ENTRY_END_OFFSET + GPT_ENTRY_SIZE] = entry
+        data[GPT_ENTRY_END_OFFSET : GPT_ENTRY_END_OFFSET + GPT_ENTRY_SIZE] = entry
         image.write_bytes(data)
         archive = self.root / "empty.tar"
         with tarfile.open(archive, "w") as tar:
@@ -202,8 +202,10 @@ class ImageEditTest(unittest.TestCase):
         self.assertEqual(image.read_bytes()[:OFFSET], output.read_bytes()[:OFFSET])
         self.assertEqual(self.debugfs(output, "cat /gpt-file").stdout, b"gpt")
         data[
-            OFFSET + EXT_SUPERBLOCK_OFFSET + EXT_MAGIC_OFFSET :
-            OFFSET + EXT_SUPERBLOCK_OFFSET + EXT_MAGIC_OFFSET + 2
+            OFFSET + EXT_SUPERBLOCK_OFFSET + EXT_MAGIC_OFFSET : OFFSET
+            + EXT_SUPERBLOCK_OFFSET
+            + EXT_MAGIC_OFFSET
+            + 2
         ] = b"\0\0"
         image.write_bytes(data)
         result = subprocess.run(command, capture_output=True, text=True)

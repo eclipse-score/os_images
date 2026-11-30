@@ -59,7 +59,9 @@ def main(output, debugfs, mke2fs):
                 capture_output=True,
             )
         mbr = bytearray(SECTOR)
-        mbr[MBR_PARTITION_TABLE_OFFSET + MBR_PARTITION_TYPE_OFFSET] = MBR_LINUX_PARTITION_TYPE
+        mbr[MBR_PARTITION_TABLE_OFFSET + MBR_PARTITION_TYPE_OFFSET] = (
+            MBR_LINUX_PARTITION_TYPE
+        )
         struct.pack_into(
             "<II",
             mbr,
