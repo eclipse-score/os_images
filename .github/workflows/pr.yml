@@ -73,8 +73,8 @@ jobs:
     concurrency:
       group: uboot-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: true
-  can_merge:
-    name: ci/can_merge
+  can-merge:
+    name: ci/can-merge
     if: ${{ always() }}
     needs: [changes, common, tests, qemu-integration, ebclfsa, uboot]
     permissions: {}
