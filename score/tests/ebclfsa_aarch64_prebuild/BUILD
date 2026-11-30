@@ -103,6 +103,7 @@ img_edit(
     name = "edited_image",
     srcs = [":edit_payload"],
     image = ":image",
+    tags = ["qemu-integration"],
 )
 
 py_itf_test(
