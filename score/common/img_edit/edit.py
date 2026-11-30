@@ -38,6 +38,7 @@ from score.common.img_edit.disk_layout import (
     GPT_HEADER_SIGNATURE,
     GPT_MAX_ENTRY_COUNT,
     GPT_MAX_ENTRY_SIZE,
+    GPT_HEADER_OFFSET,
     GPT_MIN_ENTRY_SIZE,
     GPT_PARTITION_TYPE,
     MBR_EXTENDED_PARTITION_TYPES,
@@ -67,7 +68,7 @@ def partition_ranges(image):
         for i in range(MBR_PARTITION_ENTRY_COUNT)
     ]
     if any(entry[MBR_PARTITION_TYPE_OFFSET] == GPT_PARTITION_TYPE for entry in entries):
-        image.seek(SECTOR)
+        image.seek(GPT_HEADER_OFFSET)
         header = image.read(SECTOR)
         if (
             len(header) != SECTOR
@@ -115,7 +116,7 @@ def root_partition(image):
         if length < EXT_SUPERBLOCK_MIN_SIZE:
             continue
         image.seek(offset + EXT_SUPERBLOCK_OFFSET + EXT_MAGIC_OFFSET)
-        if image.read(2) == EXT_MAGIC:
+        if image.read(len(EXT_MAGIC)) == EXT_MAGIC:
             candidates.append((length, offset))
     if not candidates:
         raise ValueError("no ext4 partition found")
