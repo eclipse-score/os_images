@@ -16,7 +16,6 @@
 load("//score/common/qemu:qemu_config.bzl", "qemu_config")
 
 _BUILD_SCRIPT = Label("//score/os/ebclfsa_aarch64_prebuild:build_image.sh")
-_QEMU_TEMPLATE = Label("//score/os/ebclfsa_aarch64:qemu_config.template.json")
 
 def _img_ebclfsa_extract_impl(ctx):
     out_dir = ctx.actions.declare_directory(ctx.label.name)
@@ -54,10 +53,22 @@ def _img_ebclfsa_extract_impl(ctx):
         mnemonic = "ExtractKernel",
     )
 
-    all_files = [wic, kernel]
+    qemu_config_template = ctx.actions.declare_file(
+        ctx.label.name + "-qemu_config.template.json",
+    )
+    ctx.actions.run_shell(
+        inputs = [out_dir],
+        outputs = [qemu_config_template],
+        command = 'cp "$1/qemu_config.template.json" "$2"',
+        arguments = [out_dir.path, qemu_config_template.path],
+        mnemonic = "ExtractQemuConfigTemplate",
+    )
+
+    all_files = [wic, kernel, qemu_config_template]
     output_groups = {
         "wic": depset([wic]),
         "kernel": depset([kernel]),
+        "qemu_config_template": depset([qemu_config_template]),
     }
 
     if not ctx.attr.without_key:
@@ -95,11 +106,11 @@ _img_ebclfsa_extract_rule = rule(
             cfg = "exec",
         ),
     },
-    doc = "Extracts WIC image, kernel, and SSH key from an EBcLfSA release archive.",
+    doc = "Extracts a WIC image, kernel, QEMU template, and optional SSH key from an EBcLfSA release archive.",
 )
 
-def img_ebclfsa_extract(name, archive, without_key = False, prefix = None):
-    """Extract WIC image, kernel, and SSH key from an EBcLfSA release archive.
+def img_ebclfsa_extract(name, archive, without_key = False, prefix = None, tags = []):
+    """Extract WIC image, kernel, QEMU template, and SSH key from an EBcLfSA release archive.
 
     Creates the extraction rule and filegroup wrappers for individual outputs.
 
@@ -108,12 +119,15 @@ def img_ebclfsa_extract(name, archive, without_key = False, prefix = None):
         archive: EBcLfSA release archive containing .wic, -vmlinux, and optionally -ssh-target-key.
         without_key: Set to True when using an explicit SSH key override.
         prefix: Optional prefix for output target names. If provided, creates targets like
-                `prefix.wic`, `prefix-vmlinux`, and `prefix-ssh-key`. If None, uses `name`.
+                `prefix.wic`, `prefix-vmlinux`, `prefix-ssh-key`, and
+                `prefix-qemu-config-template`. If None, uses `name`.
+        tags: Tags applied to the generated targets.
     """
     _img_ebclfsa_extract_rule(
         name = name,
         archive = archive,
         without_key = without_key,
+        tags = tags,
     )
 
     if prefix == None:
@@ -123,12 +137,21 @@ def img_ebclfsa_extract(name, archive, without_key = False, prefix = None):
         name = prefix + ".wic",
         srcs = [name],
         output_group = "wic",
+        tags = tags,
     )
 
     native.filegroup(
         name = prefix + "-vmlinux",
         srcs = [name],
         output_group = "kernel",
+        tags = tags,
+    )
+
+    native.filegroup(
+        name = prefix + "-qemu-config-template",
+        srcs = [name],
+        output_group = "qemu_config_template",
+        tags = tags,
     )
 
     if not without_key:
@@ -136,9 +159,10 @@ def img_ebclfsa_extract(name, archive, without_key = False, prefix = None):
             name = prefix + "-ssh-key",
             srcs = [name],
             output_group = "key",
+            tags = tags,
         )
 
-def ebclfsa_aarch64_prebuild(base_image, packages = [], ssh_target_key = None, visibility = None):
+def ebclfsa_aarch64_prebuild(base_image, packages = [], ssh_target_key = None, visibility = None, tags = []):
     """Defines the standard QEMU image targets for an EBcLfSA release archive.
 
     Args:
@@ -146,6 +170,7 @@ def ebclfsa_aarch64_prebuild(base_image, packages = [], ssh_target_key = None, v
         packages: Optional labels of Debian packages in dependency order (i.e. more independent packages first) to install into the image.
         ssh_target_key: Optional key label for archives without a bundled key.
         visibility: Visibility applied to the five public image targets.
+        tags: Additional tags applied to the generated targets.
     """
     public_visibility = visibility if visibility != None else ["//visibility:public"]
 
@@ -154,19 +179,20 @@ def ebclfsa_aarch64_prebuild(base_image, packages = [], ssh_target_key = None, v
         archive = base_image,
         without_key = ssh_target_key != None,
         prefix = "base",
+        tags = ["manual"] + tags,
     )
 
     native.filegroup(
         name = "vanilla-image",
         srcs = [":base.wic"],
-        tags = ["manual"],
+        tags = ["manual"] + tags,
         visibility = public_visibility,
     )
 
     native.filegroup(
         name = "kernel",
         srcs = [":base-vmlinux"],
-        tags = ["manual"],
+        tags = ["manual"] + tags,
         visibility = public_visibility,
     )
 
@@ -178,6 +204,7 @@ def ebclfsa_aarch64_prebuild(base_image, packages = [], ssh_target_key = None, v
     native.filegroup(
         name = "ssh_target_key",
         srcs = [key_source],
+        tags = ["manual"] + tags,
         visibility = public_visibility,
     )
 
@@ -202,7 +229,7 @@ def ebclfsa_aarch64_prebuild(base_image, packages = [], ssh_target_key = None, v
                 _BUILD_SCRIPT,
                 "".join(package_locations),
             ),
-            tags = ["manual"],
+            tags = ["manual"] + tags,
             visibility = ["//visibility:private"],
         )
         image_source = [
@@ -212,7 +239,7 @@ def ebclfsa_aarch64_prebuild(base_image, packages = [], ssh_target_key = None, v
         native.alias(
             name = "image",
             actual = ":vanilla-image",
-            tags = ["manual"],
+            tags = ["manual"] + tags,
             visibility = public_visibility,
         )
 
@@ -220,7 +247,7 @@ def ebclfsa_aarch64_prebuild(base_image, packages = [], ssh_target_key = None, v
         native.filegroup(
             name = "image",
             srcs = image_source,
-            tags = ["manual"],
+            tags = ["manual"] + tags,
             visibility = public_visibility,
         )
 
@@ -228,6 +255,7 @@ def ebclfsa_aarch64_prebuild(base_image, packages = [], ssh_target_key = None, v
         name = "qemu_config",
         out = "qemu_config.json",
         key = ":ssh_target_key",
-        template = _QEMU_TEMPLATE,
+        tags = ["manual"] + tags,
+        template = ":base-qemu-config-template",
         visibility = public_visibility,
     )

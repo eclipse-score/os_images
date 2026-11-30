@@ -13,9 +13,10 @@
 
 # EBcLfSA aarch64 prebuild
 
-`img_ebclfsa_extract()` extracts a WIC image, kernel, and optional SSH key from an
-EBcLfSA release archive (`.tar.gz`). The archive must contain exactly one `.wic` file
-and its matching `-vmlinux` kernel. A matching `-ssh-target-key` is required unless
+`img_ebclfsa_extract()` extracts a WIC image, kernel, QEMU configuration template,
+and optional SSH key from an EBcLfSA release archive (`.tar.gz`). The archive must
+contain exactly one `.wic` file and its matching `-vmlinux` kernel, as well as
+`qemu_config.template.json`. A matching `-ssh-target-key` is required unless
 `without_key = True`.
 
 ```starlark
@@ -27,17 +28,18 @@ img_ebclfsa_extract(
 )
 ```
 
-The macro creates `release.wic`, `release-vmlinux`, and `release-ssh-key`. With
-`without_key = True`, the SSH-key output is omitted. The `prefix` argument can be used
-to choose a different prefix for these output targets.
+The macro creates `release.wic`, `release-vmlinux`, `release-qemu-config-template`,
+and `release-ssh-key`. With `without_key = True`, the SSH-key output is omitted. The
+`prefix` argument can be used to choose a different prefix for these output targets,
+and `tags` are applied to all generated targets.
 
 ## Prebuild image targets
 
 `ebclfsa_aarch64_prebuild()` defines the standard image targets for a release archive.
 Pass `base_image` as the archive label. Optionally pass `packages` as Debian package
 labels to install into the image, in dependency order, and `ssh_target_key` when the
-archive does not contain a key. `visibility` sets the visibility of the public image
-targets and defaults to public.
+archive does not contain a key. `visibility` sets the visibility of the public image targets and defaults to public.
+`tags` are added to all generated targets (which also carry the `manual` tag).
 
 ```starlark
 load("@score_os_images//score/os/ebclfsa_aarch64_prebuild:defs.bzl", "ebclfsa_aarch64_prebuild")

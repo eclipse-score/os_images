@@ -65,6 +65,7 @@ class ReleaseArchiveTest(unittest.TestCase):
                 ("score-release-vmlinux", "kernel bytes"),
                 ("score-release-ssh-target-key", "key bytes"),
                 ("score-release.spdx.json", "{}"),
+                ("qemu_config.template.json", '{"networks": []}'),
                 ("README.txt", "release metadata"),
             ]
         )
@@ -72,17 +73,27 @@ class ReleaseArchiveTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
             sorted(path.name for path in output.iterdir()),
-            ["ssh_target_key", "vanilla-vmlinux", "vanilla.wic"],
+            [
+                "qemu_config.template.json",
+                "ssh_target_key",
+                "vanilla-vmlinux",
+                "vanilla.wic",
+            ],
         )
         self.assertEqual((output / "vanilla.wic").read_bytes(), b"wic bytes")
         self.assertEqual((output / "vanilla-vmlinux").read_bytes(), b"kernel bytes")
         self.assertEqual((output / "ssh_target_key").read_bytes(), b"key bytes")
+        self.assertEqual(
+            (output / "qemu_config.template.json").read_bytes(),
+            b'{"networks": []}',
+        )
 
     def test_override_mode_does_not_require_or_extract_archive_key(self):
         result, output = self._run_helper(
             [
                 ("score-release.wic", "wic bytes"),
                 ("score-release-vmlinux", "kernel bytes"),
+                ("qemu_config.template.json", '{"networks": []}'),
             ],
             "--without-key",
         )
@@ -90,7 +101,7 @@ class ReleaseArchiveTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
             sorted(path.name for path in output.iterdir()),
-            ["vanilla-vmlinux", "vanilla.wic"],
+            ["qemu_config.template.json", "vanilla-vmlinux", "vanilla.wic"],
         )
 
     def test_rejects_missing_ambiguous_mismatched_and_unsafe_members(self):
@@ -100,6 +111,7 @@ class ReleaseArchiveTest(unittest.TestCase):
                 [
                     ("score-release-vmlinux", "kernel"),
                     ("score-release-ssh-target-key", "key"),
+                    ("qemu_config.template.json", '{"networks": []}'),
                 ],
                 "missing .wic",
             ),
@@ -110,6 +122,7 @@ class ReleaseArchiveTest(unittest.TestCase):
                     ("second.wic", "two"),
                     ("first-vmlinux", "kernel"),
                     ("first-ssh-target-key", "key"),
+                    ("qemu_config.template.json", '{"networks": []}'),
                 ],
                 "ambiguous .wic",
             ),
@@ -118,6 +131,7 @@ class ReleaseArchiveTest(unittest.TestCase):
                 [
                     ("score-release.wic", "wic"),
                     ("score-release-ssh-target-key", "key"),
+                    ("qemu_config.template.json", '{"networks": []}'),
                 ],
                 "missing matching -vmlinux",
             ),
@@ -127,6 +141,7 @@ class ReleaseArchiveTest(unittest.TestCase):
                     ("score-release.wic", "wic"),
                     ("other-release-vmlinux", "kernel"),
                     ("score-release-ssh-target-key", "key"),
+                    ("qemu_config.template.json", '{"networks": []}'),
                 ],
                 "mismatched",
             ),
@@ -135,6 +150,7 @@ class ReleaseArchiveTest(unittest.TestCase):
                 [
                     ("score-release.wic", "wic"),
                     ("score-release-vmlinux", "kernel"),
+                    ("qemu_config.template.json", '{"networks": []}'),
                 ],
                 "missing matching -ssh-target-key",
             ),
@@ -144,8 +160,18 @@ class ReleaseArchiveTest(unittest.TestCase):
                     ("score-release.wic", "wic"),
                     ("score-release-vmlinux", "kernel"),
                     ("other-release-ssh-target-key", "key"),
+                    ("qemu_config.template.json", '{"networks": []}'),
                 ],
                 "mismatched",
+            ),
+            (
+                "missing qemu config template",
+                [
+                    ("score-release.wic", "wic"),
+                    ("score-release-vmlinux", "kernel"),
+                    ("score-release-ssh-target-key", "key"),
+                ],
+                "missing qemu_config.template.json",
             ),
             (
                 "unsafe member path",
@@ -153,6 +179,7 @@ class ReleaseArchiveTest(unittest.TestCase):
                     ("../score-release.wic", "wic"),
                     ("score-release-vmlinux", "kernel"),
                     ("score-release-ssh-target-key", "key"),
+                    ("qemu_config.template.json", '{"networks": []}'),
                 ],
                 "unsafe archive path",
             ),
@@ -162,6 +189,7 @@ class ReleaseArchiveTest(unittest.TestCase):
                     ("release/score-release.wic", "wic"),
                     ("score-release-vmlinux", "kernel"),
                     ("score-release-ssh-target-key", "key"),
+                    ("qemu_config.template.json", '{"networks": []}'),
                 ],
                 "archive is not flat",
             ),
@@ -171,6 +199,7 @@ class ReleaseArchiveTest(unittest.TestCase):
                     ("score-release.wic", None),
                     ("score-release-vmlinux", "kernel"),
                     ("score-release-ssh-target-key", "key"),
+                    ("qemu_config.template.json", '{"networks": []}'),
                 ],
                 "unsupported archive entry type",
             ),

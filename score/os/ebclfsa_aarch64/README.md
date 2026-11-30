@@ -35,7 +35,7 @@ only built when selected explicitly.
 | --- | --- |
 | `:image` | The `.wic` disk image |
 | `:kernel` | The kernel required to boot the image |
-| `:qemu_config` | Generated QEMU configuration with the image's SSH key path |
+| `:qemu_config` | Generated QEMU configuration using passwordless root SSH |
 | `:ssh_target_key` | Development private key generated with the image |
 | `:network_config_deb` | The `score-network-config` Debian package |
 | `:ssh_host_keys_deb` | Generated SSH server host keys as a Debian package |
@@ -127,13 +127,16 @@ For each machine, the workflow attaches these assets to the existing release,
 following the upstream toolkit's archive layout:
 
 - `score-image-trixie-ebclfsa-<machine>.tar.gz`: disk image, kernel, image
-  SPDX metadata and the generated development SSH private key.
+  SPDX metadata and the generated development SSH private key. The QEMU archive
+  also includes `qemu_config.template.json`, the image's QEMU configuration template.
 - `score-image-sdk-trixie-ebclfsa-<machine>.tar.gz`: cross-compilation SDK sysroot.
 - `score-image-sdk-trixie-ebclfsa-<machine>.spdx.json`: SDK SPDX metadata.
 - `score-image-trixie-ebclfsa-<machine>.sha256`: checksums of the three assets.
 
-The Raspberry Pi build uses the toolkit's Raspberry Pi BSP, boot files and
-fstab configuration; the additional `/opt` disk mount is QEMU-only. Both images
+The Raspberry Pi build uses the toolkit's Raspberry Pi BSP and fstab configuration,
+but expects an already provisioned AArch64 EBBR firmware platform and uses a
+systemd-boot EFI partition. The QEMU build retains the toolkit's bare-metal disk
+layout; the additional `/opt` disk mount is QEMU-only. Both images
 retain the S-CORE network configuration and passwordless root SSH login described
 above and are **for integration testing, not production**.
 
@@ -147,7 +150,7 @@ $ ssh -o IdentitiesOnly=yes -i score-image-trixie-ebclfsa-ebcl-qemuarm64-ssh-tar
 ```
 
 For Raspberry Pi, use the `rpi4b` key instead and the device's reachable IP
-address. Key-based login is the only means to login via SSH.
+address. Root can also log in over SSH with an empty password.
 These keys are deliberately public development credentials: anyone downloading
 the release can log in as root on a reachable image. Use only on isolated test
 networks, never reuse the keys elsewhere, and replace the authorized key and
