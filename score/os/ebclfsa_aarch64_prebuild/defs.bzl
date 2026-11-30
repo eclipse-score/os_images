@@ -85,7 +85,7 @@ def ebclfsa_aarch64_prebuild(base_image, packages = [], ssh_target_key = None, v
         name = "extract_qemu_config_template",
         srcs = [base_image],
         outs = ["qemu_config.template.json"],
-        cmd = "tar -xOzf $(location %s) qemu_config.json.template > $@" % base_image,
+        cmd = "tar -xOzf $(location %s) qemu_config.template.json > $@" % base_image,
         tags = ["manual"] + tags,
         visibility = ["//visibility:private"],
     )
