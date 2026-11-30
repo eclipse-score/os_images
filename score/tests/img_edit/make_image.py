@@ -13,7 +13,6 @@
 # *******************************************************************************
 
 import os
-import shutil
 import struct
 import subprocess
 import sys
@@ -34,15 +33,12 @@ from score.common.img_edit.disk_layout import (
 )
 
 
-def main(output, debugfs):
-    mkfs = shutil.which("mkfs.ext4")
-    if mkfs is None:
-        raise RuntimeError("mkfs.ext4 not found on PATH")
+def main(output, debugfs, mke2fs):
     with tempfile.TemporaryDirectory() as work:
         partition = os.path.join(work, "partition")
         with open(partition, "wb") as file:
             file.truncate(FILESYSTEM_SIZE)
-        subprocess.run([mkfs, "-q", "-F", partition], check=True)
+        subprocess.run([mke2fs, "-q", "-F", partition], check=True)
         shadow = os.path.join(work, "shadow")
         with open(shadow, "wb") as file:
             file.write(b"root::1:2\n")
@@ -81,4 +77,4 @@ def main(output, debugfs):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], sys.argv[3])

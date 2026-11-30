@@ -25,10 +25,11 @@ py_binary(
 genrule(
     name = "base_image",
     outs = ["base.wic"],
-    cmd = "$(location :make_image) $@ $(location //score/common/img_edit:debugfs)",
+    cmd = "$(location :make_image) $@ $(location //score/common/img_edit:debugfs) $(location @score_rules_imagefs//toolchains/linux/tools:mke2fs)",
     tools = [
         ":make_image",
         "//score/common/img_edit:debugfs",
+        "@score_rules_imagefs//toolchains/linux/tools:mke2fs",
     ],
 )
 
