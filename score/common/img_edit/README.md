@@ -18,6 +18,9 @@ to its largest ext4 partition. It does not mount the image or modify the input.
 Archives are applied in order; later files replace earlier files. Regular
 files, directories, and symbolic links are supported, including numeric owners
 and file and directory modes. Other tar entry types are rejected.
+PAX xattrs in archives are rejected rather than silently discarded. Replacing
+an existing file or symlink that has extended attributes is also rejected;
+existing directories are kept in place, including their attributes.
 
 ```starlark
 load("@score_os_images//score/common/img_edit:defs.bzl", "img_edit")

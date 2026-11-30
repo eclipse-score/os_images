@@ -224,6 +224,13 @@ class FileSystem:
             for member in tar:
                 source = None
                 path = archive_path(member.name)
+                if any(
+                    key.startswith(("SCHILY.xattr.", "LIBARCHIVE.xattr."))
+                    for key in member.pax_headers
+                ):
+                    raise ValueError(
+                        "archive entry has extended attributes: " + member.name
+                    )
                 if path == "/":
                     if not member.isdir():
                         raise ValueError("archive root is not a directory")
@@ -240,7 +247,7 @@ class FileSystem:
                         raise ValueError("not a directory: " + path)
                 target = quote(path)
                 existing = self.lookup(path)[0]
-                if existing is not None:
+                if existing is not None and not member.isdir():
                     attributes = self.run(["ea_list " + target])[0]
                     if attributes.strip():
                         raise RuntimeError(

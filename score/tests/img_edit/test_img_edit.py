@@ -65,6 +65,26 @@ class ImageEditTest(unittest.TestCase):
             check=True,
         )
 
+    def set_xattr(self, image, path):
+        partition = self.root / "partition"
+        with image.open("rb") as disk, partition.open("wb") as out:
+            disk.seek(OFFSET)
+            out.write(disk.read(LENGTH))
+        subprocess.run(
+            [
+                str(DEBUGFS),
+                "-w",
+                "-R",
+                f"ea_set {path} user.test value",
+                str(partition),
+            ],
+            capture_output=True,
+            check=True,
+        )
+        with image.open("r+b") as disk, partition.open("rb") as fs:
+            disk.seek(OFFSET)
+            shutil.copyfileobj(fs, disk)
+
     def test_bazel_rule_copies_and_layers_pkg_tar_outputs(self):
         base = BASE.read_bytes()
         edited = EDITED.read_bytes()
@@ -152,6 +172,78 @@ class ImageEditTest(unittest.TestCase):
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("unsafe archive path", result.stderr)
+
+    def test_xattrs_on_archive_entries_are_rejected(self):
+        archive = self.root / "xattr.tar"
+        with tarfile.open(archive, "w", format=tarfile.PAX_FORMAT) as tar:
+            entry = tarfile.TarInfo("xattr-file")
+            entry.size = 3
+            entry.pax_headers = {"SCHILY.xattr.security.capability": "capability"}
+            tar.addfile(entry, io.BytesIO(b"new"))
+        result = subprocess.run(
+            [
+                str(EDITOR),
+                str(BASE),
+                str(self.root / "xattr-output.wic"),
+                str(DEBUGFS),
+                str(archive),
+            ],
+            capture_output=True,
+            text=True,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("archive entry has extended attributes", result.stderr)
+
+    def test_xattr_directories_are_kept_but_files_and_symlinks_cannot_be_replaced(
+        self,
+    ):
+        image = self.root / "xattr-base.wic"
+        shutil.copyfile(BASE, image)
+        self.set_xattr(image, "/etc")
+        archive = self.root / "directory-child.tar"
+        with tarfile.open(archive, "w") as tar:
+            entry = tarfile.TarInfo("etc/child")
+            entry.size = 3
+            tar.addfile(entry, io.BytesIO(b"new"))
+        output = self.root / "directory-child-output.wic"
+        result = subprocess.run(
+            [str(EDITOR), str(image), str(output), str(DEBUGFS), str(archive)],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(b"user.test", self.debugfs(output, "ea_list /etc").stdout)
+        self.assertEqual(self.debugfs(output, "cat /etc/child").stdout, b"new")
+
+        self.set_xattr(image, "/etc/shadow")
+        self.set_xattr(image, "/alias")
+        for path, entry_type in (("etc/shadow", "file"), ("alias", "symlink")):
+            with self.subTest(path=path):
+                replacement = self.root / f"{entry_type}-replacement.tar"
+                with tarfile.open(replacement, "w") as tar:
+                    entry = tarfile.TarInfo(path)
+                    if entry_type == "file":
+                        entry.size = 3
+                        tar.addfile(entry, io.BytesIO(b"new"))
+                    else:
+                        entry.type = tarfile.SYMTYPE
+                        entry.linkname = "real"
+                        tar.addfile(entry)
+                result = subprocess.run(
+                    [
+                        str(EDITOR),
+                        str(image),
+                        str(self.root / f"{entry_type}-replacement-output.wic"),
+                        str(DEBUGFS),
+                        str(replacement),
+                    ],
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(
+                    "cannot replace entry with extended attributes", result.stderr
+                )
 
     def test_gpt_partition_and_missing_filesystem(self):
         image = self.root / "gpt.wic"
