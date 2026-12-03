@@ -59,12 +59,18 @@ def _img_ebclfsa_extract_impl(ctx):
     ctx.actions.run_shell(
         inputs = [out_dir],
         outputs = [qemu_config_template],
-        command = 'cp "$1/qemu_config.template.json" "$2"',
+        command = """
+            if [ ! -f "$1/qemu_config.template.json" ]; then
+                echo "EBcLfSA archive does not contain qemu_config.template.json" >&2
+                exit 1
+            fi
+            cp "$1/qemu_config.template.json" "$2"
+        """,
         arguments = [out_dir.path, qemu_config_template.path],
         mnemonic = "ExtractQemuConfigTemplate",
     )
 
-    all_files = [wic, kernel, qemu_config_template]
+    all_files = [wic, kernel]
     output_groups = {
         "wic": depset([wic]),
         "kernel": depset([kernel]),
@@ -94,7 +100,7 @@ _img_ebclfsa_extract_rule = rule(
         "archive": attr.label(
             mandatory = True,
             allow_single_file = True,
-            doc = "EBcLfSA release archive containing .wic, -vmlinux, and optionally -ssh-target-key",
+            doc = "EBcLfSA release archive containing .wic, -vmlinux, and optionally a QEMU template and -ssh-target-key",
         ),
         "without_key": attr.bool(
             default = False,
@@ -106,17 +112,18 @@ _img_ebclfsa_extract_rule = rule(
             cfg = "exec",
         ),
     },
-    doc = "Extracts a WIC image, kernel, QEMU template, and optional SSH key from an EBcLfSA release archive.",
+    doc = "Extracts a WIC image, kernel, and optional QEMU template and SSH key from an EBcLfSA release archive.",
 )
 
 def img_ebclfsa_extract(name, archive, without_key = False, prefix = None, tags = []):
-    """Extract WIC image, kernel, QEMU template, and SSH key from an EBcLfSA release archive.
+    """Extract WIC image, kernel, and optional QEMU template and SSH key from an EBcLfSA release archive.
 
     Creates the extraction rule and filegroup wrappers for individual outputs.
+    The QEMU template is only extracted as a named output when explicitly requested.
 
     Args:
         name: Name of the extraction rule.
-        archive: EBcLfSA release archive containing .wic, -vmlinux, and optionally -ssh-target-key.
+        archive: EBcLfSA release archive containing .wic, -vmlinux, and optionally a QEMU template and -ssh-target-key.
         without_key: Set to True when using an explicit SSH key override.
         prefix: Optional prefix for output target names. If provided, creates targets like
                 `prefix.wic`, `prefix-vmlinux`, `prefix-ssh-key`, and
