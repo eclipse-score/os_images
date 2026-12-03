@@ -134,7 +134,7 @@ def img_ebclfsa_extract(name, archive, without_key = False, prefix = None, tags 
         name = name,
         archive = archive,
         without_key = without_key,
-        tags = tags,
+        tags = ["manual"] + tags,
     )
 
     if prefix == None:
@@ -144,21 +144,21 @@ def img_ebclfsa_extract(name, archive, without_key = False, prefix = None, tags 
         name = prefix + ".wic",
         srcs = [name],
         output_group = "wic",
-        tags = tags,
+        tags = ["manual"] + tags,
     )
 
     native.filegroup(
         name = prefix + "-vmlinux",
         srcs = [name],
         output_group = "kernel",
-        tags = tags,
+        tags = ["manual"] + tags,
     )
 
     native.filegroup(
         name = prefix + "-qemu-config-template",
         srcs = [name],
         output_group = "qemu_config_template",
-        tags = tags,
+        tags = ["manual"] + tags,
     )
 
     if not without_key:
@@ -166,7 +166,7 @@ def img_ebclfsa_extract(name, archive, without_key = False, prefix = None, tags 
             name = prefix + "-ssh-key",
             srcs = [name],
             output_group = "key",
-            tags = tags,
+            tags = ["manual"] + tags,
         )
 
 def ebclfsa_aarch64_prebuild(base_image, packages = [], ssh_target_key = None, visibility = None, tags = []):
