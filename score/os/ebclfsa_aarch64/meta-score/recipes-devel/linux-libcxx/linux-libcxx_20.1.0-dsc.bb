@@ -1,0 +1,18 @@
+# Copyright (c) 2026 Contributors to the Eclipse Foundation
+# SPDX-License-Identifier: Apache-2.0
+
+inherit dpkg_rebuild
+require recipes-devel/lisa-libcxx/lisa-libcxx_20.1.0+ATfE.src.inc
+
+DEBIAN_SOURCE = "lisa-libcxx"
+PROVIDES = "linux-libcxx linux-libcxx-test"
+DEPENDS = "clang-20 cmake debhelper libclang-20-dev linux-libc-dev-arm64-cross llvm-20 llvm-20-dev lisa-libc-dev"
+
+SRC_URI += "file://control file://rules file://linux-libcxx-test.cpp"
+S = "${WORKDIR}/lisa-libcxx-20.1.0+git"
+
+do_prepare_build:append() {
+    install -m 0644 "${WORKDIR}/control" "${S}/debian/control"
+    install -m 0755 "${WORKDIR}/rules" "${S}/debian/rules"
+    install -m 0644 "${WORKDIR}/linux-libcxx-test.cpp" "${S}/linux-libcxx-test.cpp"
+}
