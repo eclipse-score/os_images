@@ -33,7 +33,8 @@ exceptions and do not replace the toolkit's safety-oriented `lisa-libcxx`.
 The statically linked `/usr/bin/linux-libcxx-test` exercises these features, and
 `/usr/bin/linux-libcxx-test-shared` verifies the shared runtime. The libc++
 build also needs ARM64 Linux kernel UAPI headers, which `lisa-libc-dev` does
-not provide.
+not provide. The `linux-libcxx-test` package is installed only in the
+development `:image`, not in release images.
 
 ```console
 $ bazel build //score/os/ebclfsa_aarch64:image //score/os/ebclfsa_aarch64:kernel

@@ -67,7 +67,6 @@ IMAGE_INSTALL:append = " \
     ebclfsa-hi-cflinit \
     ebclfsa-hi-demo \
     linux-libcxx \
-    linux-libcxx-test \
 "
 
 # BSP-specific packages
