@@ -24,13 +24,16 @@ It neither downloads nor boots a prebuilt disk image. The toolkit
 still supplies precompiled system packages, including the kernel; this is an
 image build from packages, not a source rebuild of the entire OS.
 
-The SDK includes `linux-libcxx`, a separate ARM64 Linux build of LLVM libc++,
-libc++abi and libunwind against `lisa-libc`, installed under `/opt/linux-libcxx`.
-It enables threads, RTTI and exceptions and does not replace the toolkit's
-safety-oriented `lisa-libcxx`. The image contains only the statically linked
-`/usr/bin/linux-libcxx-test` application, which exercises these features.
-The library build also needs ARM64 Linux kernel UAPI headers, which
-`lisa-libc-dev` does not provide.
+The image includes both static and shared ARM64 builds of musl (`lisa-libc`)
+and LLVM libc++, libc++abi and libunwind (`linux-libcxx`). The shared musl
+libraries and dynamic loader are installed under `/opt/lisa-libc`, alongside
+the existing static libraries. Static and shared libc++ libraries are
+installed under `/opt/linux-libcxx`; they enable threads, RTTI and
+exceptions and do not replace the toolkit's safety-oriented `lisa-libcxx`.
+The statically linked `/usr/bin/linux-libcxx-test` exercises these features, and
+`/usr/bin/linux-libcxx-test-shared` verifies the shared runtime. The libc++
+build also needs ARM64 Linux kernel UAPI headers, which `lisa-libc-dev` does
+not provide.
 
 ```console
 $ bazel build //score/os/ebclfsa_aarch64:image //score/os/ebclfsa_aarch64:kernel

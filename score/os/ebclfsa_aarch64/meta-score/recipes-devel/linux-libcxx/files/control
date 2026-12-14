@@ -16,12 +16,12 @@ Standards-Version: 4.6.2
 
 Package: linux-libcxx
 Architecture: arm64
-Depends: lisa-libc-dev, ${misc:Depends}
+Depends: lisa-libc-dev, lisa-libc-shared, ${misc:Depends}
 Description: LLVM C++ runtime for ARM64 Linux with lisa-libc
  Linux libc++, libc++abi and libunwind, installed independently of lisa-libcxx.
 
 Package: linux-libcxx-test
 Architecture: arm64
-Depends: ${misc:Depends}
-Description: Test application for linux-libcxx
- Statically linked test of threads, RTTI and exceptions.
+Depends: linux-libcxx, ${misc:Depends}
+Description: Test applications for linux-libcxx
+ Static and shared-linked tests of the C and C++ runtimes.

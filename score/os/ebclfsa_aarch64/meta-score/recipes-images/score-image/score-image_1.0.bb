@@ -66,6 +66,7 @@ IMAGE_INSTALL:append = " \
 IMAGE_INSTALL:append = " \
     ebclfsa-hi-cflinit \
     ebclfsa-hi-demo \
+    linux-libcxx \
     linux-libcxx-test \
 "
 
