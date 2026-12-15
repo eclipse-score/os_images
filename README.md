@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2025 Contributors to the Eclipse Foundation
+SPDX-License-Identifier: Apache-2.0
+-->
+
 # OS Images
 
 OS Images for testing and deliveries

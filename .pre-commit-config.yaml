@@ -32,7 +32,6 @@ repos:
     rev: a1bb792acda6fd0724936b4ebbdbc8eceb9c0459 # v6.2.0
     hooks:
       - id: reuse-lint-file
-        stages: [manual]
   - repo: local
     hooks:
       - id: bzlmod-tidy

@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2025 Contributors to the Eclipse Foundation
+SPDX-License-Identifier: Apache-2.0
+-->
+
 # Eclipse Safe Open Vehicle Core (SCORE)
 The [Eclipse Safe Open Vehicle Core](https://projects.eclipse.org/projects/automotive.score) project aims to develop an open-source core stack for Software Defined Vehicles (SDVs), specifically targeting embedded high-performance Electronic Control Units (ECUs).
 Please check the [documentation](https://eclipse-score.github.io) for more information.
@@ -21,9 +26,7 @@ Outside the devcontainer, install `pre-commit` and Bazel. The local hooks use
 run the pinned versions through Bazel otherwise. Pre-commit manages the other
 hooks in their own environments.
 
-The REUSE check is temporarily available only via
-`pre-commit run --hook-stage manual reuse-lint-file --all-files`. Re-enable it after
-fixing the existing violations.
+For files that cannot contain license headers, add SPDX metadata to `REUSE.toml`.
 
 ### Getting involved
 
