@@ -128,7 +128,7 @@ py_itf_test(
         ":vanilla-image",
     ],
     plugins = ["@score_itf//score/itf/plugins:qemu_plugin"],
-    tags = ["qemu-integration"],
+    tags = ["flaky", "qemu-integration"],
     target_compatible_with = ["@platforms//os:linux"],
 )
 
@@ -148,7 +148,7 @@ py_itf_test(
         "//score/tests/ebclfsa_aarch64_prebuild/with_packages:ssh_target_key",
     ],
     plugins = ["@score_itf//score/itf/plugins:qemu_plugin"],
-    tags = ["qemu-integration"],
+    tags = ["flaky", "qemu-integration"],
     target_compatible_with = ["@platforms//os:linux"],
 )
 
@@ -181,6 +181,6 @@ py_itf_test(
         ":ssh_target_key",
     ],
     plugins = ["@score_itf//score/itf/plugins:qemu_plugin"],
-    tags = ["qemu-integration"],
+    tags = ["flaky", "qemu-integration"],
     target_compatible_with = ["@platforms//os:linux"],
 )

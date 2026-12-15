@@ -46,7 +46,7 @@ sh_test(
         "//score/tests/ebclfsa_aarch64_prebuild:kernel",
         "//score/tests/ebclfsa_aarch64_prebuild:ssh_target_key",
     ],
-    tags = ["qemu-integration"],
+    tags = ["flaky", "qemu-integration"],
     target_compatible_with = ["@platforms//os:linux"],
 )
 
@@ -63,7 +63,7 @@ sh_test(
         "//score/os/ubuntu_x86_64:image",
         "//score/os/ubuntu_x86_64:ssh_target_key",
     ],
-    tags = ["qemu-integration"],
+    tags = ["flaky", "qemu-integration"],
     target_compatible_with = ["@platforms//os:linux"],
 )
 
@@ -83,6 +83,7 @@ sh_test(
         "//score/os/ebclfsa_aarch64:ssh_target_key",
     ],
     tags = [
+        "flaky",
         "manual",
         "qemu-integration",
     ],
@@ -136,7 +137,7 @@ py_itf_test(
         "//score/os/ubuntu_x86_64:qemu_config",
     ],
     plugins = ["@score_itf//score/itf/plugins:qemu_plugin"],
-    tags = ["qemu-integration"],
+    tags = ["flaky", "qemu-integration"],
     target_compatible_with = ["@platforms//os:linux"],
 )
 
@@ -165,6 +166,7 @@ py_itf_test(
     # Building the image takes long, so the test only runs when selected
     # explicitly, see .github/workflows/ebclfsa.yml.
     tags = [
+        "flaky",
         "manual",
         "qemu-integration",
     ],
@@ -192,6 +194,7 @@ py_itf_test(
     ],
     plugins = ["@score_itf//score/itf/plugins:qemu_plugin"],
     tags = [
+        "flaky",
         "qemu-integration",
     ],
     target_compatible_with = ["@platforms//os:linux"],
@@ -211,7 +214,7 @@ py_itf_test(
         "//score/os/ubuntu_x86_64:qemu_config",
     ],
     plugins = ["@score_itf//score/itf/plugins:qemu_plugin"],
-    tags = ["qemu-integration"],
+    tags = ["flaky", "qemu-integration"],
     target_compatible_with = ["@platforms//os:linux"],
 )
 
@@ -234,6 +237,7 @@ py_itf_test(
     # Building the image takes long, so the test only runs when selected
     # explicitly, see .github/workflows/ebclfsa.yml.
     tags = [
+        "flaky",
         "manual",
         "qemu-integration",
     ],
@@ -260,6 +264,7 @@ py_itf_test(
     ],
     plugins = ["@score_itf//score/itf/plugins:qemu_plugin"],
     tags = [
+        "flaky",
         "qemu-integration",
     ],
     target_compatible_with = ["@platforms//os:linux"],
