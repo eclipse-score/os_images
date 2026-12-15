@@ -23,7 +23,7 @@ def test_linux_libcxx_shared_runtime_executes(target):
         "for path in /usr/bin/linux-libcxx-test-shared "
         "/usr/bin/linux-libcxx-musl-shared-test "
         "/opt/lisa-libc/lib/aarch64-linux-gnu/ld-musl-aarch64.so.1; do "
-        "if [ ! -x \"$path\" ]; then stat -c '%A %a %n' \"$path\"; exit 1; fi; "
+        'if [ ! -x "$path" ]; then stat -c \'%A %a %n\' "$path"; exit 1; fi; '
         "done"
     )
     assert exit_code == 0, output

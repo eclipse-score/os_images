@@ -170,10 +170,10 @@ pkg_deb(
 )
 
 ebclfsa_aarch64(
+    image_only_packages = ["linux-libcxx-test"],
     kas_yml = "kas.yml",
     meta_score = META_SCORE_FILES,
     packages = IMAGE_PACKAGES,
-    image_only_packages = ["linux-libcxx-test"],
 )
 
 ebclfsa_aarch64_release(
