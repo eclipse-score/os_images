@@ -12,6 +12,19 @@ In addition, you need to sign the [ECA](https://www.eclipse.org/legal/ECA.php) a
 ### Getting the source code & building the project
 Please refer to the [README.md](README.md) for further information.
 
+### Pre-commit checks
+
+Install the Git hooks with `pre-commit install` and check the entire repository
+with `pre-commit run --all-files`. The devcontainer provides the required tools.
+Outside the devcontainer, install `pre-commit` and Bazel. The local hooks use
+`.devcontainer/run-tool` to run tools from `PATH` when available, or fetch and
+run the pinned versions through Bazel otherwise. Pre-commit manages the other
+hooks in their own environments.
+
+The REUSE check is temporarily available only via
+`pre-commit run --hook-stage manual reuse-lint-file --all-files`. Re-enable it after
+fixing the existing violations.
+
 ### Getting involved
 
 #### Setup Phase

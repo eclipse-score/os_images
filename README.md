@@ -4,7 +4,7 @@ OS Images for testing and deliveries
 
 ## Images
 
-- [AutoSD Images](./AUTOSD_IMAGES>md): 
+- [AutoSD Images](./AUTOSD_IMAGES>md):
 - [U-Boot Images](./UBOOT_IMAGES.md): Instructions on how to use/flash u-boot and aarch64 images into a board
 - [QEMU images](./QEMU_IMAGES.md): Ubuntu x86_64 and EBcLfSA aarch64 images for integration testing.
 - [EBcLfSA release images and SDKs](./score/os/ebclfsa_aarch64/README.md#release-images-and-sdks):
