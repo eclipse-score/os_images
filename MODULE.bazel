@@ -46,7 +46,7 @@ git_override(
     remote = "https://github.com/eclipse-score/itf.git",
 )
 
-bazel_dep(name = "rules_python", version = "1.9.0")
+bazel_dep(name = "rules_python", version = "2.5.2")
 
 # Filesystem image rules, used to build the additional disk image attached to the
 # QEMU targets via `--qemu-disk`.
