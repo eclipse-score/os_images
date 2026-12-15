@@ -17,29 +17,32 @@ set -euo pipefail
 machine=ebcl-qemuarm64
 release=false
 qemu_config_template=""
-image_package_names=()
+test_package_names=()
+
+usage() {
+    echo "Usage: $0 [--test-package NAME] [--qemu-config-template FILE] [--release MACHINE] TOOLKIT_SOURCE_DIR KAS_CONFIG OUTPUT_DIR META_SCORE_DIR [PACKAGE_DEB ...]" >&2
+    return 1
+}
+
 while [[ ${1:-} == --* ]]; do
     case "$1" in
-        --image-package)
+        --test-package)
             if [[ $# -lt 2 ]]; then
-                echo "Usage: $0 [--image-package NAME] [--qemu-config-template FILE] [--release MACHINE] TOOLKIT_SOURCE_DIR KAS_CONFIG OUTPUT_DIR META_SCORE_DIR [PACKAGE_DEB ...]" >&2
-                exit 1
+                usage
             fi
-            image_package_names+=("$2")
+            test_package_names+=("$2")
             shift 2
             ;;
         --qemu-config-template)
             if [[ $# -lt 2 || -n "$qemu_config_template" ]]; then
-                echo "Usage: $0 [--image-package NAME] [--qemu-config-template FILE] [--release MACHINE] TOOLKIT_SOURCE_DIR KAS_CONFIG OUTPUT_DIR META_SCORE_DIR [PACKAGE_DEB ...]" >&2
-                exit 1
+                usage
             fi
             qemu_config_template=$2
             shift 2
             ;;
         --release)
             if [[ "$release" == true || $# -lt 2 ]]; then
-                echo "Usage: $0 [--image-package NAME] [--qemu-config-template FILE] [--release MACHINE] TOOLKIT_SOURCE_DIR KAS_CONFIG OUTPUT_DIR META_SCORE_DIR [PACKAGE_DEB ...]" >&2
-                exit 1
+                usage
             fi
             machine=$2
             case "$machine" in
@@ -60,16 +63,15 @@ while [[ ${1:-} == --* ]]; do
 done
 
 if [[ $# -lt 4 ]]; then
-    echo "Usage: $0 [--image-package NAME] [--qemu-config-template FILE] [--release MACHINE] TOOLKIT_SOURCE_DIR KAS_CONFIG OUTPUT_DIR META_SCORE_DIR [PACKAGE_DEB ...]" >&2
+    usage
+fi
+if [[ "$release" == true && ${#test_package_names[@]} -gt 0 ]]; then
+    echo "Error: test packages cannot be installed in a release build" >&2
     exit 1
 fi
-if [[ "$release" == true && ${#image_package_names[@]} -gt 0 ]]; then
-    echo "Error: image-only packages cannot be installed in a release build" >&2
-    exit 1
-fi
-for name in "${image_package_names[@]}"; do
+for name in "${test_package_names[@]}"; do
     if [[ ! "$name" =~ ^[a-z0-9][a-z0-9+.-]+$ ]]; then
-        echo "Error: invalid image-only package name: $name" >&2
+        echo "Error: invalid test package name: $name" >&2
         exit 1
     fi
 done
@@ -144,7 +146,7 @@ header:
 
 local_conf_header:
   score_packages: |
-    IMAGE_INSTALL:append = " ${package_names[*]} ${image_package_names[*]}"
+    IMAGE_INSTALL:append = " ${package_names[*]} ${test_package_names[*]}"
 EOF
 
 cat > "$work/kas/score-target.yml" <<EOF

@@ -87,7 +87,7 @@ def ebclfsa_aarch64(
         packages = [],
         visibility = None,
         tags = [],
-        image_only_packages = []):
+        test_packages = []):
     """Defines the EBcLfSA AArch64 image targets.
 
     The KAS configuration and meta-score files can come from any Bazel package.
@@ -98,7 +98,7 @@ def ebclfsa_aarch64(
         kas_yml: Label of the KAS configuration to use for the image build.
         meta_score: Labels of files or filegroups containing the meta-score layer.
         packages: Labels of Debian packages to install in the image.
-        image_only_packages: Yocto package names to install only in the image.
+        test_packages: Yocto packages to install in the image for testing.
         visibility: Visibility applied to the public image targets.
         tags: Additional tags applied to the generated targets.
     """
@@ -123,8 +123,8 @@ def ebclfsa_aarch64(
             _SSH_TARGET_KEY_ARTIFACT,
         ],
         cmd = "bash $(location %s) " % _BUILD_SCRIPT +
-              " ".join(["--image-package \"%s\"" % package for package in image_only_packages]) +
-              (" " if image_only_packages else "") +
+              " ".join(["--test-package \"%s\"" % package for package in test_packages]) +
+              (" " if test_packages else "") +
               "$$(dirname $(location %s)) " % _TOOLKIT_BUILD +
               "$(location %s) " % kas_yml +
               "$(RULEDIR) " +
