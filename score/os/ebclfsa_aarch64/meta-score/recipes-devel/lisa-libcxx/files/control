@@ -1,0 +1,32 @@
+# Copyright (c) 2026 Contributors to the Eclipse Foundation
+# SPDX-License-Identifier: Apache-2.0
+
+Source: lisa-libcxx
+Section: devel
+Priority: optional
+Maintainer: Eclipse S-CORE contributors <score-dev@eclipse.org>
+Build-Depends:
+ debhelper-compat (= 13),
+ clang-20:native,
+ cmake,
+ ebclfsa-cmake,
+ libclang-20-dev:native,
+ lisa-libc-dev,
+ llvm-20-dev:native,
+ llvm-20:native,
+Rules-Requires-Root: no
+Standards-Version: 4.6.2
+
+Package: lisa-libcxx-dev
+Architecture: arm64
+Depends:
+ ${misc:Depends},
+Multi-Arch: same
+Description: Rebuild of libc++ for high-integrity C++ applications
+ C++ runtime libraries built against lisa-libc for EBcLfSA.
+
+Package: lisa-libcxx-test
+Architecture: arm64
+Depends: lisa-libcxx-dev, ${misc:Depends}
+Description: Test applications for the high-integrity C++ runtime
+ Verifies RTTI and C++ exception handling with lisa-libcxx.

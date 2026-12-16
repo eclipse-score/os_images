@@ -23,3 +23,5 @@ local_conf_header:
   # Replace the toolkit's default network package (ebclfsa-fastdev-network).
   score_network: |
     EBCLFSA_FASTDEV_NETWORK_CONFIG = "score-network-config"
+  score_lisa_libcxx: |
+    PREFERRED_PROVIDER_lisa-libcxx-dev = "lisa-libcxx"
