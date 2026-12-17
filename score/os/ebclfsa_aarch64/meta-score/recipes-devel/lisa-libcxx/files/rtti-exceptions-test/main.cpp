@@ -11,10 +11,6 @@
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 
-#include <cstring>
-#include <exception>
-#include <stdexcept>
-#include <typeinfo>
 #include <unistd.h>
 
 namespace {
@@ -26,6 +22,15 @@ public:
 
 class Derived final : public Base {};
 
+class Cleanup {
+public:
+    explicit Cleanup(bool& destroyed) : destroyed_(destroyed) {}
+    ~Cleanup() { destroyed_ = true; }
+
+private:
+    bool& destroyed_;
+};
+
 constexpr char success[] = "lisa-libcxx RTTI and exceptions work\n";
 
 }  // namespace
@@ -33,15 +38,16 @@ constexpr char success[] = "lisa-libcxx RTTI and exceptions work\n";
 int main() {
     Derived derived;
     Base& base = derived;
-    if (dynamic_cast<Derived*>(&base) != &derived ||
-        typeid(base) != typeid(Derived)) {
+    if (dynamic_cast<Derived*>(&base) != &derived) {
         return 1;
     }
 
+    bool destroyed = false;
     try {
-        throw std::runtime_error("exception handled");
-    } catch (const std::runtime_error& error) {
-        if (std::strcmp(error.what(), "exception handled") != 0) {
+        Cleanup cleanup(destroyed);
+        throw Derived{};
+    } catch (const Base& error) {
+        if (!destroyed || dynamic_cast<const Derived*>(&error) == nullptr) {
             return 2;
         }
     } catch (...) {

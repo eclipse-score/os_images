@@ -6,7 +6,10 @@ do_install:append() {
     grep -Fq '    -fno-exceptions' "$toolchain_file"
     grep -Fq '    -fno-rtti' "$toolchain_file"
     sed -i \
-        -e '/^[[:space:]]*-fno-exceptions[[:space:]]*$/d' \
-        -e '/^[[:space:]]*-fno-rtti[[:space:]]*$/d' \
+        -e '/^[[:space:]]*-fno-exceptions[[:space:]]*\\[[:space:]]*$/d' \
+        -e '/^[[:space:]]*-fno-rtti[[:space:]]*\\[[:space:]]*$/d' \
         "$toolchain_file"
+    if grep -Eq -- '-fno-(exceptions|rtti)' "$toolchain_file"; then
+        bbfatal "Failed to enable RTTI and exceptions in $toolchain_file"
+    fi
 }

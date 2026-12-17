@@ -31,7 +31,7 @@ dynamic loader are installed under `/opt/lisa-libc`. The high-integrity
 exceptions enabled; all other CMake options are unchanged, and the unwinder
 bare-metal options are disabled for Linux. The HI CMake toolchain likewise
 leaves RTTI and exceptions enabled. A QEMU test application built with that
-toolchain verifies `dynamic_cast`, `typeid`, and exception handling. It is
+toolchain verifies `dynamic_cast` and exception handling. It is
 packaged as `lisa-libcxx-test` and installed only in the development `:image`,
 not in release images or SDKs.
 

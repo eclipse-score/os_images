@@ -6,7 +6,7 @@ require recipes-devel/lisa-libcxx/lisa-libcxx_20.1.0+ATfE.src.inc
 
 DEBIAN_SOURCE = "lisa-libcxx"
 PROVIDES = "lisa-libcxx-dev lisa-libcxx-test"
-DEPENDS:append = " ebclfsa-cmake"
+DEPENDS:append = " ebclfsa-cmake libclang-rt-20-dev lld-20"
 
 SRC_URI += "file://control file://rules file://0001-disable-baremetal-libunwind.patch file://rtti-exceptions-test/CMakeLists.txt file://rtti-exceptions-test/main.cpp"
 S = "${WORKDIR}/lisa-libcxx-20.1.0+git"

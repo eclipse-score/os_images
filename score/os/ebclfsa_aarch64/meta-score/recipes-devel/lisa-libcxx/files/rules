@@ -49,3 +49,7 @@ override_dh_auto_install:
 	cmake --build rtti-exceptions-test/build
 	install -m 0755 rtti-exceptions-test/build/lisa-libcxx-rtti-exceptions-test \
 		debian/lisa-libcxx-test/usr/bin/lisa-libcxx-rtti-exceptions-test
+
+override_dh_dwz:
+	# dwz cannot process the test binary's Clang DWARF 5 debug sections.
+	dh_dwz -Xlisa-libcxx-rtti-exceptions-test

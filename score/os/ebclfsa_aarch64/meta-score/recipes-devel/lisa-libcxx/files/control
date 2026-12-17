@@ -11,7 +11,9 @@ Build-Depends:
  cmake,
  ebclfsa-cmake,
  libclang-20-dev:native,
+ libclang-rt-20-dev:arm64,
  lisa-libc-dev,
+ lld-20:native,
  llvm-20-dev:native,
  llvm-20:native,
 Rules-Requires-Root: no
