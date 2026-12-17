@@ -173,8 +173,8 @@ header:
 EOF
 fi
 
-# Match the toolkit's v18 container, pinned independently of its mutable tag.
-container=ghcr.io/elektrobit/eb-corbos-toolkit-devcontainer-amd64@sha256:10f487469c03fb2b5be1c804ec0b0c911d3903a9dd9a8fcbb8b8f401d43b158c
+# Match the toolkit's v33 container, pinned independently of its mutable tag.
+container=ghcr.io/elektrobit/eb-corbos-toolkit-devcontainer-amd64@sha256:37a6cf18309084bf624ec2c0284db47405f5656b012b2c7dd7211295fefa612c
 # The image is public. Avoid host credential helpers, which may be unavailable
 # when this local Bazel action runs inside a dev container.
 mkdir "$work/.docker"
@@ -202,10 +202,8 @@ DOCKER_CONFIG="$work/.docker" docker run --rm --init --privileged --user root \
         fi
         # KAS resolves includes relative to the enclosing Git repository.
         runuser -u developer -- git init --quiet /workspace
-        # The release checkout already includes the patched Isar tree; its internal
-        # patch sources are not shipped.
+        # Use the pinned Isar checkout with the patches shipped in the toolkit.
         runuser -u developer -- kas build \
-            --skip repos_checkout --skip repos_apply_patches \
             kas/references/public.yml:kas/score-bsp.yml:kas/score.yml:kas/score-packages.yml:kas/score-target.yml
     ' bash "$(id -u)" "$(id -g)"
 

@@ -15,7 +15,7 @@
 Builds a new `score-image` aarch64 disk image with KAS/Isar.
 The standalone [recipe](meta-score/recipes-images/score-image/score-image_1.0.bb)
 is derived from the toolkit's
-[`fastdev_1.0.bb`](https://github.com/Elektrobit/eb_corbos_toolkit/blob/fe2cddbc01232e4b62accb9abab783c8ccf75ef7/layers/meta-ebclfsa/meta-ebclfsa-public/meta-ebclfsa-public-images/recipes-images/fastdev/fastdev_1.0.bb),
+[`fastdev_1.0.bb`](https://github.com/Elektrobit/eb_corbos_toolkit/blob/9ab494b3459dbeb48b88d4f527db142a9632d3fe/layers/meta-ebclfsa/meta-ebclfsa-public/meta-ebclfsa-public-images/recipes-images/fastdev/fastdev_1.0.bb),
 without `ebclfsa-comfwdlib-sim` or `ebclfsa-li-demo`.
 It retains `ebclfsa-hi-cflinit` and its mandatory `ebclfsa-hi-demo` application
 for booting with the shared QEMU configuration.
@@ -26,14 +26,12 @@ image build from packages, not a source rebuild of the entire OS.
 
 The image includes static and shared ARM64 builds of musl (`lisa-libc`) and
 libc++/libc++abi/libunwind (`linux-libcxx`). The shared musl libraries and
-dynamic loader are installed under `/opt/lisa-libc`. The high-integrity
-`lisa-libcxx` package is rebuilt from its Debian source package with RTTI and
-exceptions enabled; all other CMake options are unchanged, and the unwinder
-bare-metal options are disabled for Linux. The HI CMake toolchain likewise
-leaves RTTI and exceptions enabled. A QEMU test application built with that
-toolchain verifies `dynamic_cast` and exception handling. It is
-packaged as `lisa-libcxx-test` and installed only in the development `:image`,
-not in release images or SDKs.
+dynamic loader are installed under `/opt/lisa-libc`. The v2.0.0-beta5 toolkit
+provides the high-integrity `lisa-libcxx` package and CMake toolchain with RTTI
+and exceptions enabled. A separate QEMU test application is built with that
+toolchain to verify `dynamic_cast` and exception handling. It is packaged as
+`lisa-libcxx-test` and installed only in the development `:image`, not in
+release images or SDKs.
 
 The separate static and shared `linux-libcxx` libraries are installed under
 `/opt/linux-libcxx`. The statically linked `/usr/bin/linux-libcxx-test`
