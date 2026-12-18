@@ -6,7 +6,6 @@ LICENSE = "Apache-2.0"
 MAINTAINER = "Eclipse S-CORE contributors <score-dev@eclipse.org>"
 DEBIAN_SECTION = "devel"
 DEBIAN_COMPAT = "13"
-DEBIAN_DEPENDS = "lisa-libcxx-dev"
 DEPENDS = " \
     clang-20 \
     cmake \
