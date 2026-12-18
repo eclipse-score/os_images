@@ -16,7 +16,7 @@
 export CC := clang-20
 export CXX := clang++-20
 LIBC := /opt/lisa-libc
-LIBC_FLAGS := --target=aarch64-linux-gnu -nostdinc \
+LIBC_FLAGS := --target=aarch64-linux-gnu --rtlib=compiler-rt -nostdinc \
 	-isystem $(LIBC)/include \
 	-isystem /usr/lib/llvm-20/lib/clang/20/include \
 	-idirafter /usr/aarch64-linux-gnu/include \
@@ -37,13 +37,16 @@ override_dh_auto_configure:
 		-DCMAKE_SHARED_LINKER_FLAGS="-Wl,--as-needed" \
 		-DLLVM_ENABLE_RUNTIMES="libunwind;libcxxabi;libcxx" \
 		-DLIBCXX_HAS_MUSL_LIBC=ON \
+		-DLIBCXX_USE_COMPILER_RT=ON \
 		-DLIBCXX_ENABLE_THREADS=ON \
 		-DLIBCXX_ENABLE_EXCEPTIONS=ON \
 		-DLIBCXX_ENABLE_RTTI=ON \
 		-DLIBCXXABI_ENABLE_THREADS=ON \
 		-DLIBCXXABI_ENABLE_EXCEPTIONS=ON \
 		-DLIBCXXABI_USE_LLVM_UNWINDER=ON \
+		-DLIBCXXABI_USE_COMPILER_RT=ON \
 		-DLIBUNWIND_ENABLE_THREADS=ON \
+		-DLIBUNWIND_USE_COMPILER_RT=ON \
 		-DLIBCXX_ENABLE_SHARED=ON \
 		-DLIBCXXABI_ENABLE_SHARED=ON \
 		-DLIBUNWIND_ENABLE_SHARED=ON \

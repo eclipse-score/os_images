@@ -18,6 +18,12 @@ def test_linux_libcxx_threads_rtti_and_exceptions(target):
     assert output.strip() == b"exception handled in thread"
 
 
+def test_lisa_libcxx_rtti_and_exceptions(target):
+    exit_code, output = target.execute("/usr/bin/lisa-libcxx-rtti-exceptions-test")
+    assert exit_code == 0, output
+    assert output.strip() == b"lisa-libcxx RTTI and exceptions work"
+
+
 def test_linux_libcxx_shared_runtime_executes(target):
     exit_code, output = target.execute(
         "for path in /usr/bin/linux-libcxx-test-shared "

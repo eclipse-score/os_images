@@ -16,7 +16,7 @@ require recipes-devel/lisa-libcxx/lisa-libcxx_20.1.0+ATfE.src.inc
 
 DEBIAN_SOURCE = "lisa-libcxx"
 PROVIDES = "linux-libcxx linux-libcxx-test"
-DEPENDS = "clang-20 cmake debhelper libclang-20-dev linux-libc-dev-arm64-cross llvm-20 llvm-20-dev lisa-libc-dev lisa-libc-shared"
+DEPENDS = "clang-20 cmake debhelper libclang-20-dev libclang-rt-20-dev linux-libc-dev-arm64-cross llvm-20 llvm-20-dev lisa-libc-dev lisa-libc-shared"
 
 SRC_URI += "file://control file://rules file://linux-libcxx-test.cpp file://linux-libcxx-shared-test.cpp file://linux-libcxx-musl-shared-test.c"
 S = "${WORKDIR}/lisa-libcxx-20.1.0+git"

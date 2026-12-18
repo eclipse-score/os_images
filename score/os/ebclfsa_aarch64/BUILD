@@ -37,6 +37,11 @@ exports_files(
         "build_image.sh",
         "defs.bzl",
         "kas.yml",
+        "meta-score/recipes-devel/linux-libcxx/files/linux-libcxx-musl-shared-test.c",
+        "meta-score/recipes-devel/linux-libcxx/files/linux-libcxx-shared-test.cpp",
+        "meta-score/recipes-devel/linux-libcxx/files/linux-libcxx-test.cpp",
+        "meta-score/recipes-devel/lisa-libcxx-test/files/CMakeLists.txt",
+        "meta-score/recipes-devel/lisa-libcxx-test/files/main.cpp",
         "meta-score/conf/layer.conf",
         "meta-score/recipes-images/score-image/score-image_1.0.bb",
         "qemu_config.template.json",
@@ -173,7 +178,10 @@ ebclfsa_aarch64(
     kas_yml = "kas.yml",
     meta_score = META_SCORE_FILES,
     packages = IMAGE_PACKAGES,
-    test_packages = ["linux-libcxx-test"],
+    test_packages = [
+        "linux-libcxx-test",
+        "lisa-libcxx-test",
+    ],
 )
 
 ebclfsa_aarch64_release(
