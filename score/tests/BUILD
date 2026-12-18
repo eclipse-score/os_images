@@ -28,6 +28,7 @@ test_suite(
         ":ebclfsa_dhcp_qemu_test",
         ":ebclfsa_qemu_opt_mount_test",
         ":ebclfsa_qemu_test",
+        "//score/tests/ebclfsa_aarch64_release:libcxx_qemu_test",
     ],
 )
 

@@ -38,7 +38,12 @@ The separate static and shared `linux-libcxx` libraries are installed under
 exercises its threads, RTTI, and exceptions, and
 `/usr/bin/linux-libcxx-test-shared` verifies its shared runtime. The libc++
 build also needs ARM64 Linux kernel UAPI headers, which `lisa-libc-dev` does
-not provide. The `linux-libcxx-test` package is also development-image-only.
+not provide. Shared musl must be installed as a build dependency as well as a
+runtime dependency, so the shared C++ libraries do not embed static musl.
+The runtime and its probes use LLVM's compiler-rt rather than the
+glibc-targeting libgcc, whose internal `__getauxval` dependency is not exported
+by shared musl.
+The `linux-libcxx-test` package is also development-image-only.
 
 ```console
 $ bazel build //score/os/ebclfsa_aarch64:image //score/os/ebclfsa_aarch64:kernel
@@ -136,6 +141,22 @@ tests are tagged `manual`, so
 ```console
 $ bazel test --config=qemu-integration //score/tests:ebclfsa_aarch64_qemu_tests
 ```
+
+The suite also runs the release SDK test independently selectable with:
+
+```console
+$ bazel test --config=qemu-integration //score/tests/ebclfsa_aarch64_release:libcxx_qemu_test
+```
+
+This builds the `ebcl-qemuarm64` release with `ebclfsa_aarch64_release()`,
+extracts and relocates its SDK, and uses the SDK's Clang and CMake toolchain
+to rebuild the `linux-libcxx-test` and `lisa-libcxx-test` probes from their
+existing sources. It boots the image from the matching release archive and
+uploads only the executables into temporary guest directories. Exact output
+checks cover threads, RTTI, exceptions, and the shared musl/libc++ runtimes
+without installing test packages or copying SDK libraries into the image.
+The host needs `file`, `make`, and the SDK relocation script's standard Unix
+utilities in addition to the image-build requirements above.
 
 The [CI workflow](../../../.github/workflows/pr.yml) calls the
 [EBcLfSA workflow](../../../.github/workflows/ebclfsa.yml) when files in this
